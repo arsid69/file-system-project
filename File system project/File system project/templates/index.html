@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminal Tree Explorer</title>
+    <meta name="description" content="Terminal Tree Explorer - Interactive file system tree visualization">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="min-h-screen bg-background relative overflow-hidden">
+        <!-- Scanline effect overlay -->
+        <div class="scanline"></div>
+        
+        <!-- Header -->
+        <header class="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-40">
+            <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-primary/20 rounded-lg glow-green">
+                        <i class="fas fa-hard-drive text-primary text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold font-mono text-foreground">
+                            File System Simulator
+                        </h1>
+                        <p class="text-xs text-muted-foreground font-mono">
+                            OS Concepts • Tree Structure • DFS
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-2 text-terminal-green">
+                    <i class="fas fa-terminal text-sm"></i>
+                    <span class="font-mono text-sm">ubuntu@simulator:~$</span>
+                    <span class="w-2 h-4 bg-terminal-green terminal-cursor"></span>
+                </div>
+            </div>
+        </header>
+        
+        <main class="container mx-auto px-4 py-6 space-y-6">
+            <!-- Stats -->
+            <div id="stats-panel" class="grid grid-cols-3 gap-4">
+                <div class="bg-card border border-border rounded-lg p-4">
+                    <div class="text-2xl font-bold text-terminal-green" id="total-directories">0</div>
+                    <div class="text-sm text-muted-foreground">Directories</div>
+                </div>
+                <div class="bg-card border border-border rounded-lg p-4">
+                    <div class="text-2xl font-bold text-terminal-cyan" id="total-files">0</div>
+                    <div class="text-sm text-muted-foreground">Files</div>
+                </div>
+                <div class="bg-card border border-border rounded-lg p-4">
+                    <div class="text-2xl font-bold text-terminal-amber" id="max-depth">0</div>
+                    <div class="text-sm text-muted-foreground">Max Depth</div>
+                </div>
+            </div>
+            
+            <div class="grid lg:grid-cols-2 gap-6">
+                <!-- Left Column -->
+                <div class="space-y-6">
+                    <!-- Command Input -->
+                    <div class="bg-card border border-border rounded-lg p-4">
+                        <h3 class="text-lg font-semibold mb-4">Command Interface</h3>
+                        <div class="space-y-4">
+                            <div class="flex gap-2">
+                                <input type="text" id="command-input" placeholder="Enter command (mkdir, touch, find, rm -rf)..." 
+                                       class="flex-1 px-3 py-2 bg-background border border-border rounded-md font-mono text-sm">
+                                <button id="execute-btn" class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90">
+                                    Execute
+                                </button>
+                            </div>
+                            <div class="text-xs text-muted-foreground">
+                                <strong>Commands:</strong> mkdir &lt;path&gt; | touch &lt;path&gt; | find &lt;name&gt; | rm -rf &lt;path&gt;
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Search Results -->
+                    <div id="search-results" class="bg-card border border-border rounded-lg p-4 hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">Search Results</h3>
+                            <button id="close-search" class="text-muted-foreground hover:text-foreground">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div id="search-results-list" class="space-y-2"></div>
+                    </div>
+                    
+                    <!-- Output Log -->
+                    <div class="bg-card border border-border rounded-lg p-4">
+                        <h3 class="text-lg font-semibold mb-4">Output Log</h3>
+                        <div id="output-log" class="space-y-2 max-h-64 overflow-y-auto font-mono text-sm"></div>
+                    </div>
+                </div>
+                
+                <!-- Right Column -->
+                <div class="space-y-6">
+                    <!-- File System Tree -->
+                    <div class="bg-card border border-border rounded-lg overflow-hidden">
+                        <!-- Header -->
+                        <div class="px-4 py-3 border-b border-border bg-secondary/30 flex items-center gap-2">
+                            <i class="fas fa-folder text-terminal-amber w-4 h-4"></i>
+                            <span class="font-mono text-sm text-foreground">File System Structure</span>
+                            <span id="dfs-status" class="ml-auto text-xs text-terminal-cyan font-mono animate-pulse hidden">
+                                DFS Traversing...
+                            </span>
+                        </div>
+                        
+                        <!-- Tree -->
+                        <div class="p-2 max-h-[500px] overflow-y-auto">
+                            <div id="filesystem-tree" class="font-mono text-sm"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Concepts Panel -->
+                    <div class="bg-card border border-border rounded-lg p-4">
+                        <h3 class="text-lg font-semibold mb-4">OS Concepts Demonstrated</h3>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-sitemap text-terminal-green"></i>
+                                <span><strong>Tree Data Structure:</strong> Hierarchical parent-child relationships</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-sync text-terminal-blue"></i>
+                                <span><strong>Recursion:</strong> Recursive deletion and traversal</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-link text-terminal-yellow"></i>
+                                <span><strong>Pointers:</strong> Dynamic memory with references</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-search text-terminal-purple"></i>
+                                <span><strong>DFS Traversal:</strong> Depth-first search algorithm</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-route text-terminal-red"></i>
+                                <span><strong>Path Parsing:</strong> String splitting and navigation</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-terminal text-terminal-cyan"></i>
+                                <span><strong>Menu-Driven Interface:</strong> Interactive command interface</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="border-t border-border bg-card/50 mt-12">
+            <div class="container mx-auto px-4 py-4 text-center">
+                <p class="text-xs text-muted-foreground font-mono">
+                    File System Simulator • Demonstrating OS Internals • Tree Data Structure • Python Concepts
+                </p>
+            </div>
+        </footer>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
